@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project (fork) (fork)</title><meta name="title" content="Untitled Project (fork) (fork)"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><style id="__livecodes_styles__">.container,
+.container button {
+  text-align: center;
+  font: 1em sans-serif;
+}
+.logo {
+  width: 150px;
+}
+</style><script src="https://cdn.jsdelivr.net/npm/brython@3.12.4/brython.min.js"></script><script src="https://cdn.jsdelivr.net/npm/brython@3.12.4/brython_stdlib.js"></script><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body><div class="container">
+  <h1 id="header">Hello, World!</h1>
+  <img class="logo" alt="logo" src="https://livecodes.io/livecodes/assets/templates/python.svg">
+  <p>You clicked <span id="counter">0</span> times.</p>
+  <button id="counter-button">Click me</button>
+</div>
+<script type="text/python">import tkinter as tk
+from tkinter import ttk, messagebox, filedialog, simpledialog
+import json
+import os
+from datetime import datetime
+import random
+import string
+import base64
+from PIL import Image, ImageTk
+import io
+import webbrowser
+
+# Constants
+DATA_FILE = "hutft_gold_data.json"
+SOFTWARE_NAME = "HARSHUSHA THAKORE FAMILY TRUST"
+SOFTWARE_VERSION = "v3.1.0-Gold-Enterprise"
+DATE_FORMAT = "%d/%m/%Y"
+
+# Colors from Logo (Maroon/Brown theme)
+PRIMARY_COLOR = "#5d1a1a"  # Maroon from logo
+SECONDARY_COLOR = "#8b2e2e" # Lighter Maroon
+ACCENT_COLOR = "#d4af37"    # Gold accent
+BG_COLOR = "#fdfaf6"       # Off-white/Cream
+TEXT_COLOR = "#2d1a1a"     # Dark Brown
+MUTED_TEXT = "#64748b"
+CARD_BG = "#ffffff"
+BORDER_COLOR = "#e5e1da"
+NAV_BG = "#4a1414"         # Darker Maroon for Top Nav
+
+class HUTFTApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title(f"{SOFTWARE_NAME} {SOFTWARE_VERSION}")
+        
+        # Force Full Screen / Maximized
+        try:
+            self.root.state('zoomed')
+        except:
+            self.root.geometry("1400x900")
+            
+        self.root.configure(bg=BG_COLOR)
+        
+        # App State
+        self.is_authenticated = False
+        self.current_page_index = 0
+        self.pages = ["DASHBOARD", "TRANSACTIONS", "REPORTS", "BACKUP", "ABOUT", "GALLERY"]
+        self.editing_id = None
+        
+        # Initial Data
+        self.data = self.load_initial_data()
+        
+        # UI Setup
+        self.setup_styles()
+        self.main_container = tk.Frame(self.root, bg=BG_COLOR)
+        self.main_container.pack(fill="both", expand=True)
+        
+        # Logo handling
+        self.logo_image = None
+        self.load_logo()
+        
+        self.show_login()
+
+    def load_logo(self):
+        """Attempts to load logo.png from the local directory."""
+        try:
+            if os.path.exists("logo.png"):
+                img = Image.open("logo.png")
+                img = img.resize((200, 200), Image.Resampling.LANCZOS)
+                self.logo_image = ImageTk.PhotoImage(img)
+        except Exception as e:
+            print(f"Logo load error: {e}")
+
+    def load_initial_data(self):
+        default_data = {
+            "transactions": [],
+            "trust_info": {
+                "name": "HARSHUSHA THAKORE FAMILY TRUST",
+                "address": "905, 909, SHREE APARTMENT, MAKKAI POOL, NANPURA, SURAT, 395001",
+                "profile": "A family trust dedicated to community welfare and social support through transparent financial management and dedicated service.",
+                "trustees": [
+                    {"name": "SHYAMAL KESRIPRASAD DESAI", "role": "Chairman"},
+                    {"name": "RISHIT PRANAVKUMAR THAKORE", "role": "Secretary"},
+                    {"name": "AMITA SHYAMAL DESAI", "role": "Trustee"},
+                    {"name": "KHAMOSHI RISHIT THAKORE", "role": "Trustee"},
+                    {"name": "KUSH DESAI", "role": "Trustee"},
+                    {"name": "RATTU MEGHA", "role": "Trustee"}
+                ],
+                "bank_details": {
+                    "bank_name": "STATE BANK OF INDIA",
+                    "account_no": "34567890123",
+                    "ifsc_code": "SBIN0001234",
+                    "branch": "NANPURA, SURAT"
+                },
+                "administrator": "TUSHAR GARUD",
+                "contact": "9898019393",
+                "email": "info@htft.org",
+                "tagline": "Empowering Families, Building Futures"
+            },
+            "settings": {
+                "admin_id": "admin",
+                "admin_pass": "admin123",
+                "next_receipt_no": 1,
+                "theme_color": PRIMARY_COLOR,
+                "software_title": "HARSHUSHA THAKORE FAMILY TRUST",
+                "transaction_types": ["DONATION(DR)", "INCOME(CR)", "EXPENSES(DR)", "REIMBURSEMENT(DR)"]
+            },
+            "banks": ["CASH", "SBI - 1234", "HDFC - 5678"],
+            "beneficiaries": ["General Welfare", "Education Fund", "Medical Relief"],
+            "past_work": [
+                {"title": "Medical Camp 2024", "description": "Organized a free medical checkup camp for 500+ families in Surat.", "date": "15/01/2024"},
+                {"title": "Education Support", "description": "Distributed books and stationery to 200+ local school children.", "date": "10/06/2023"},
+                {"title": "Food Distribution", "description": "Weekly food distribution drive for the homeless near Nanpura.", "date": "Every Sunday"}
+            ]
+        }
+        if os.path.exists(DATA_FILE):
+            try:
+                with open(DATA_FILE, 'r') as f:
+                    saved = json.load(f)
+                    # Merge with default to ensure all keys exist
+                    for key in default_data:
+                        if key not in saved:
+                            saved[key] = default_data[key]
+                    return saved
+            except:
+                return default_data
+        return default_data
+
+    def save_data(self):
+        with open(DATA_FILE, 'w') as f:
+            json.dump(self.data, f, indent=4)
+
+    def setup_styles(self):
+        style = ttk.Style()
+        style.theme_use('clam')
+        style.configure("Treeview", font=("Segoe UI", 10), rowheight=35, background="white", fieldbackground="white")
+        style.configure("Treeview.Heading", font=("Segoe UI", 11, "bold"), background=BORDER_COLOR, foreground=PRIMARY_COLOR)
+        style.map("Treeview", background=[('selected', PRIMARY_COLOR)], foreground=[('selected', 'white')])
+        
+        style.configure("TCombobox", padding=5)
+        style.configure("TEntry", padding=5)
+        style.configure("TButton", font=("Segoe UI", 10, "bold"))
+
+    def clear_container(self):
+        for widget in self.main_container.winfo_children():
+            widget.destroy()
+
+    def show_login(self):
+        self.is_authenticated = False
+        self.clear_container()
+        
+        login_frame = tk.Frame(self.main_container, bg=BG_COLOR)
+        login_frame.place(relx=0.5, rely=0.5, anchor="center")
+        
+        # Logo in Login
+        if self.logo_image:
+            tk.Label(login_frame, image=self.logo_image, bg=BG_COLOR).pack(pady=20)
+        else:
+            logo_canvas = tk.Canvas(login_frame, width=150, height=150, bg=BG_COLOR, highlightthickness=0)
+            logo_canvas.pack(pady=20)
+            logo_canvas.create_oval(5, 5, 145, 145, fill=PRIMARY_COLOR, outline=ACCENT_COLOR, width=3)
+            logo_canvas.create_text(75, 75, text="HUTFT", fill="white", font=("Segoe UI", 24, "bold"))
+        
+        tk.Label(login_frame, text=self.data['settings'].get('software_title', SOFTWARE_NAME), font=("Segoe UI", 32, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(pady=(0, 10))
+        tk.Label(login_frame, text="Secure Accounting Management System", font=("Segoe UI", 12), bg=BG_COLOR, fg=TEXT_COLOR).pack(pady=(0, 40))
+        
+        card = tk.Frame(login_frame, bg=CARD_BG, padx=50, pady=50, highlightthickness=2, highlightbackground=PRIMARY_COLOR)
+        card.pack()
+        
+        tk.Label(card, text="Admin ID", bg=CARD_BG, font=("Segoe UI", 10, "bold"), fg=PRIMARY_COLOR).pack(anchor="w")
+        self.id_entry = tk.Entry(card, font=("Segoe UI", 12), width=35, bd=1, relief="solid")
+        self.id_entry.pack(pady=(5, 20))
+        self.id_entry.insert(0, "admin")
+        
+        tk.Label(card, text="Password", bg=CARD_BG, font=("Segoe UI", 10, "bold"), fg=PRIMARY_COLOR).pack(anchor="w")
+        self.pass_entry = tk.Entry(card, font=("Segoe UI", 12), width=35, bd=1, relief="solid", show="*")
+        self.pass_entry.pack(pady=(5, 10))
+        self.pass_entry.insert(0, "admin123")
+        
+        tk.Button(card, text="LOGIN", command=self.handle_login, bg=PRIMARY_COLOR, fg="white", 
+                  font=("Segoe UI", 12, "bold"), width=30, pady=12, cursor="hand2", bd=0).pack(pady=25)
+        
+        tk.Button(card, text="Forgot Password?", command=self.show_forgot_password, bg=CARD_BG, fg=SECONDARY_COLOR, 
+                  font=("Segoe UI", 10, "underline"), bd=0, cursor="hand2").pack()
+
+    def handle_login(self):
+        admin_id = self.id_entry.get()
+        admin_pass = self.pass_entry.get()
+        
+        if admin_id == self.data['settings']['admin_id'] and admin_pass == self.data['settings']['admin_pass']:
+            self.is_authenticated = True
+            self.show_main_layout()
+        else:
+            messagebox.showerror("Access Denied", "Invalid Admin Credentials")
+
+    def show_forgot_password(self):
+        otp = ''.join(random.choices(string.digits, k=6))
+        
+        # Loading Simulation
+        loading_win = tk.Toplevel(self.root)
+        loading_win.title("Sending OTP...")
+        loading_win.geometry("300x150")
+        loading_win.configure(bg=BG_COLOR)
+        loading_win.transient(self.root)
+        loading_win.grab_set()
+        
+        tk.Label(loading_win, text="Sending OTP to registered\nMobile & Email...", font=("Segoe UI", 10), bg=BG_COLOR).pack(pady=20)
+        progress = ttk.Progressbar(loading_win, mode='indeterminate', length=200)
+        progress.pack(pady=10)
+        progress.start()
+        
+        def finish_loading():
+            loading_win.destroy()
+            messagebox.showinfo("OTP Sent", f"A security OTP has been sent to your registered Mobile & Email.\n\nSimulated OTP: {otp}")
+            
+            otp_window = tk.Toplevel(self.root)
+            otp_window.title("OTP Verification")
+            otp_window.geometry("350x250")
+            otp_window.configure(bg=BG_COLOR)
+            otp_window.transient(self.root)
+            otp_window.grab_set()
+            
+            tk.Label(otp_window, text="Verify Identity", font=("Segoe UI", 14, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(pady=20)
+            tk.Label(otp_window, text="Enter 6-digit OTP", bg=BG_COLOR).pack()
+            otp_entry = tk.Entry(otp_window, font=("Segoe UI", 18), width=10, justify="center", bd=1, relief="solid")
+            otp_entry.pack(pady=10)
+            
+            def verify():
+                if otp_entry.get() == otp:
+                    messagebox.showinfo("Verified", f"Your Password is: {self.data['settings']['admin_pass']}")
+                    otp_window.destroy()
+                else:
+                    messagebox.showerror("Error", "Invalid OTP Code")
+                    
+            tk.Button(otp_window, text="VERIFY", command=verify, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), pady=8, padx=30).pack(pady=20)
+
+        self.root.after(2000, finish_loading)
+
+    def show_main_layout(self):
+        self.clear_container()
+        
+        # Top Navigation Bar (Horizontal)
+        self.top_nav = tk.Frame(self.main_container, bg=NAV_BG, height=70)
+        self.top_nav.pack(side="top", fill="x")
+        self.top_nav.pack_propagate(False)
+        
+        # Logo/Title in Top Nav
+        tk.Label(self.top_nav, text="HUTFT", fg=ACCENT_COLOR, bg=NAV_BG, font=("Segoe UI", 18, "bold")).pack(side="left", padx=30)
+        
+        self.nav_btns = {}
+        menu_items = [
+            ("DASHBOARD", "Dashboard"),
+            ("TRANSACTIONS", "Accounting Entry"),
+            ("REPORTS", "Reports"),
+            ("BACKUP", "Backup & Restore"),
+            ("ABOUT", "About Trust"),
+            ("GALLERY", "Past Work & Photos")
+        ]
+        
+        nav_btn_frame = tk.Frame(self.top_nav, bg=NAV_BG)
+        nav_btn_frame.pack(side="left", padx=20)
+        
+        for page_id, label in menu_items:
+            btn = tk.Button(nav_btn_frame, text=label, command=lambda p=page_id: self.navigate_to(p),
+                           bg=NAV_BG, fg="white", font=("Segoe UI", 10, "bold"), bd=0, padx=20, pady=20,
+                           activebackground=SECONDARY_COLOR, activeforeground="white", cursor="hand2")
+            btn.pack(side="left")
+            self.nav_btns[page_id] = btn
+            
+        # Logout in Top Nav
+        tk.Button(self.top_nav, text="LOGOUT", command=self.show_login, bg="#a11", fg="white", 
+                  font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="right", padx=30)
+        
+        # Content Area
+        self.content_frame = tk.Frame(self.main_container, bg=BG_COLOR)
+        self.content_frame.pack(side="bottom", fill="both", expand=True)
+        
+        # Header with 360 Navigation
+        self.header_container = tk.Frame(self.content_frame, bg="white")
+        self.header_container.pack(fill="x")
+        
+        self.header = tk.Frame(self.header_container, bg="white", height=60, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        self.header.pack(fill="x")
+        self.header.pack_propagate(False)
+        
+        self.header_title = tk.Label(self.header, text="Dashboard", font=("Segoe UI", 18, "bold"), bg="white", fg=PRIMARY_COLOR)
+        self.header_title.pack(side="left", padx=40)
+        
+        nav_controls = tk.Frame(self.header, bg="white")
+        nav_controls.pack(side="right", padx=40)
+        
+        # 360 Degree Navigation Buttons
+        tk.Button(nav_controls, text="◀ BACK", command=self.go_prev, bg=BG_COLOR, fg=PRIMARY_COLOR, 
+                  font=("Segoe UI", 8, "bold"), bd=1, relief="solid", padx=12, pady=5).pack(side="left", padx=5)
+        tk.Button(nav_controls, text="NEXT ▶", command=self.go_next, bg=BG_COLOR, fg=PRIMARY_COLOR, 
+                  font=("Segoe UI", 8, "bold"), bd=1, relief="solid", padx=12, pady=5).pack(side="left", padx=5)
+        
+        # Quick Actions Bar
+        self.quick_actions = tk.Frame(self.header_container, bg=BG_COLOR, height=50, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        self.quick_actions.pack(fill="x")
+        self.quick_actions.pack_propagate(False)
+        
+        qa_label = tk.Label(self.quick_actions, text="QUICK ACTIONS:", font=("Segoe UI", 8, "bold"), bg=BG_COLOR, fg=MUTED_TEXT)
+        qa_label.pack(side="left", padx=(40, 20))
+        
+        actions = [
+            ("New Entry", lambda: self.navigate_to("TRANSACTIONS"), "#10b981", "Ctrl+N"),
+            ("Reports", lambda: self.navigate_to("REPORTS"), "#3b82f6", "Ctrl+R"),
+            ("Backup", lambda: self.navigate_to("BACKUP"), "#f59e0b", "Ctrl+B"),
+            ("Trust Info", lambda: self.navigate_to("ABOUT"), PRIMARY_COLOR, "Ctrl+A")
+        ]
+        
+        for label, cmd, color, shortcut in actions:
+            btn = tk.Button(self.quick_actions, text=f"{label} ({shortcut})", command=cmd, bg=color, fg="white", 
+                            font=("Segoe UI", 8, "bold"), bd=0, padx=15, pady=3, cursor="hand2")
+            btn.pack(side="left", padx=5)
+
+        # Global Keyboard Shortcuts
+        self.root.bind("<Control-n>", lambda e: self.navigate_to("TRANSACTIONS"))
+        self.root.bind("<Control-r>", lambda e: self.navigate_to("REPORTS"))
+        self.root.bind("<Control-b>", lambda e: self.navigate_to("BACKUP"))
+        self.root.bind("<Control-a>", lambda e: self.navigate_to("ABOUT"))
+        self.root.bind("<Control-d>", lambda e: self.navigate_to("DASHBOARD"))
+        self.root.bind("<Control-s>", self.save_transaction)
+        self.root.bind("<Alt-l>", lambda e: self.show_login())
+        
+        # Scrollable Page Container (FIXED FOR FULL SIZE)
+        self.canvas = tk.Canvas(self.content_frame, bg=BG_COLOR, highlightthickness=0)
+        self.scrollbar = ttk.Scrollbar(self.content_frame, orient="vertical", command=self.canvas.yview)
+        self.page_container = tk.Frame(self.canvas, bg=BG_COLOR)
+        
+        # Make the page container expand to canvas width
+        self.canvas_window = self.canvas.create_window((0, 0), window=self.page_container, anchor="nw")
+        
+        def on_canvas_configure(event):
+            # Update the width of the page_container to match the canvas width
+            self.canvas.itemconfig(self.canvas_window, width=event.width)
+            
+        self.canvas.bind("<Configure>", on_canvas_configure)
+        self.page_container.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.scrollbar.pack(side="right", fill="y")
+        
+        # Mousewheel scrolling
+        self.canvas.bind_all("<MouseWheel>", lambda e: self.canvas.yview_scroll(int(-1*(e.delta/120)), "units"))
+        
+        self.navigate_to("DASHBOARD")
+
+    def scroll_to_widget(self, widget):
+        """Scrolls the canvas to make the widget visible."""
+        self.root.update_idletasks()
+        try:
+            # Get widget position relative to the page_container
+            y = widget.winfo_y()
+            h = widget.winfo_height()
+            
+            # Get canvas height
+            canvas_h = self.canvas.winfo_height()
+            
+            # Get scroll region height
+            bbox = self.canvas.bbox("all")
+            if not bbox: return
+            _, _, _, scroll_h = bbox
+            
+            if scroll_h > canvas_h:
+                # Calculate the fraction to scroll to
+                # We want the widget to be visible
+                # yview_moveto takes a fraction of the total scrollable area
+                fraction = (y - 50) / scroll_h # Offset by 50 for better view
+                self.canvas.yview_moveto(max(0, min(1, fraction)))
+        except Exception as e:
+            print(f"Scroll error: {e}")
+
+    def navigate_to(self, page):
+        self.current_page_index = self.pages.index(page)
+        self.header_title.config(text=page.replace("_", " ").title())
+        
+        # Update sidebar active state
+        for p, btn in self.nav_btns.items():
+            if p == page:
+                btn.config(bg=SECONDARY_COLOR, fg=ACCENT_COLOR)
+            else:
+                btn.config(bg=NAV_BG, fg="white")
+                
+        for widget in self.page_container.winfo_children():
+            widget.destroy()
+            
+        if page == "DASHBOARD": self.render_dashboard()
+        elif page == "TRANSACTIONS": self.render_transactions()
+        elif page == "REPORTS": self.render_reports()
+        elif page == "BACKUP": self.render_backup()
+        elif page == "ABOUT": self.render_about()
+        elif page == "GALLERY": self.render_gallery()
+        
+        # Reset scroll to top
+        self.canvas.yview_moveto(0)
+
+    def go_next(self):
+        next_idx = (self.current_page_index + 1) % len(self.pages)
+        self.navigate_to(self.pages[next_idx])
+
+    def go_prev(self):
+        prev_idx = (self.current_page_index - 1) % len(self.pages)
+        self.navigate_to(self.pages[prev_idx])
+
+    # --- Page Renderers ---
+
+    def render_dashboard(self):
+        # Full size logo and name in middle
+        center_frame = tk.Frame(self.page_container, bg=BG_COLOR, pady=50)
+        center_frame.pack(fill="x")
+        
+        # Edit Button for Dashboard Customization
+        tk.Button(center_frame, text="✎ CUSTOMIZE DASHBOARD", command=self.edit_trust_info, 
+                  bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 8, "bold"), bd=0, padx=10).pack(anchor="ne", padx=50)
+        
+        # Logo Display
+        if self.logo_image:
+            logo_label = tk.Label(center_frame, image=self.logo_image, bg=BG_COLOR)
+            logo_label.pack()
+        else:
+            # Logo Canvas Placeholder - Styled like the user's logo
+            logo_canvas = tk.Canvas(center_frame, width=250, height=250, bg=BG_COLOR, highlightthickness=0)
+            logo_canvas.pack()
+            # Outer circle
+            logo_canvas.create_oval(10, 10, 240, 240, fill="white", outline=PRIMARY_COLOR, width=2)
+            # Inner circle/face area
+            logo_canvas.create_oval(40, 40, 210, 210, fill="#f3f4f6", outline=PRIMARY_COLOR, width=1)
+            # Text arcs
+            logo_canvas.create_text(125, 30, text="HARSHUSHA THAKORE FAMILY TRUST", font=("Segoe UI", 9, "bold"), fill=PRIMARY_COLOR)
+            logo_canvas.create_text(125, 220, text="2012", font=("Segoe UI", 12, "bold"), fill=PRIMARY_COLOR)
+            # Center text
+            logo_canvas.create_text(125, 125, text="HUTFT", fill=PRIMARY_COLOR, font=("Segoe UI", 28, "bold"))
+        
+        tk.Label(center_frame, text=self.data['trust_info']['name'], font=("Segoe UI", 28, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(pady=(20, 10))
+        tk.Label(center_frame, text=self.data['trust_info']['tagline'], font=("Segoe UI", 14, "italic"), bg=BG_COLOR, fg=SECONDARY_COLOR).pack()
+        
+        # Bank Details in Dashboard
+        bank_info_frame = tk.Frame(center_frame, bg=BG_COLOR, pady=10)
+        bank_info_frame.pack()
+        bank_details = self.data['trust_info'].get('bank_details', {})
+        bank_text = f"🏦 {bank_details.get('bank_name', 'N/A')} | A/C: {bank_details.get('account_no', 'N/A')} | IFSC: {bank_details.get('ifsc_code', 'N/A')}"
+        tk.Label(bank_info_frame, text=bank_text, font=("Segoe UI", 10, "bold"), bg=BG_COLOR, fg=TEXT_COLOR).pack()
+
+        # Stats Section
+        stats_frame = tk.Frame(self.page_container, bg=BG_COLOR, pady=40)
+        stats_frame.pack(fill="x", padx=50)
+        
+        # Calculations
+        income = sum(t['amount'] for t in self.data['transactions'] if t.get('cr_dr') == 'Cr.')
+        total_dr = sum(t['amount'] for t in self.data['transactions'] if t.get('cr_dr') == 'Dr.')
+        
+        # Breakdown for specific boxes - use flexible matching
+        expenses_only = sum(t['amount'] for t in self.data['transactions'] if "EXPENSES" in t.get('type', '').upper())
+        donations = sum(t['amount'] for t in self.data['transactions'] if "DONATION" in t.get('type', '').upper())
+        reimbursements = sum(t['amount'] for t in self.data['transactions'] if "REIMBURSEMENT" in t.get('type', '').upper())
+        
+        # Formula: Balance = Total Cr - Total Dr
+        balance = income - total_dr
+        
+        self.create_stat_box(stats_frame, "NET BALANCE", balance, "#10b981", 0)
+        self.create_stat_box(stats_frame, "TOTAL INCOME (CR)", income, "#3b82f6", 1)
+        self.create_stat_box(stats_frame, "NET EXPENSES (DR)", expenses_only, "#ef4444", 2)
+        self.create_stat_box(stats_frame, "TOTAL DONATIONS (DR)", donations, "#f59e0b", 3)
+        self.create_stat_box(stats_frame, "REIMBURSEMENTS (DR)", reimbursements, SECONDARY_COLOR, 4)
+        
+        # Graphs Section (Enhanced visualization)
+        graph_frame = tk.Frame(self.page_container, bg="white", padx=40, pady=40, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        graph_frame.pack(fill="x", padx=50, pady=20)
+        
+        tk.Label(graph_frame, text="Financial Performance Visualization (360° Data View)", font=("Segoe UI", 16, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w", pady=(0, 30))
+        
+        chart_canvas = tk.Canvas(graph_frame, width=850, height=350, bg="white", highlightthickness=0)
+        chart_canvas.pack()
+        
+        # Draw simple bar chart with axes
+        chart_canvas.create_line(50, 280, 800, 280, width=2, fill=BORDER_COLOR) # X-Axis
+        chart_canvas.create_line(50, 50, 50, 280, width=2, fill=BORDER_COLOR)  # Y-Axis
+        
+        data_points = [
+            ("Income", income, "#3b82f6"), 
+            ("Expenses", total_dr - donations - reimbursements, "#ef4444"), 
+            ("Donations", donations, "#f59e0b"), 
+            ("Reimburse", reimbursements, SECONDARY_COLOR),
+            ("Balance", balance, "#10b981")
+        ]
+        max_val = max([abs(v) for _, v, _ in data_points] + [1000])
+        
+        for i, (label, val, color) in enumerate(data_points):
+            x0 = 80 + i * 150
+            h = (abs(val) / max_val) * 200
+            # Bar shadow
+            chart_canvas.create_rectangle(x0+5, 280 - h + 5, x0 + 85, 280, fill="#f1f5f9", outline="")
+            # Main bar
+            chart_canvas.create_rectangle(x0, 280 - h, x0 + 80, 280, fill=color, outline="")
+            # Label
+            chart_canvas.create_text(x0 + 40, 300, text=label.upper(), font=("Segoe UI", 8, "bold"), fill=TEXT_COLOR)
+            # Value
+            chart_canvas.create_text(x0 + 40, 270 - h, text=f"₹{val:,.0f}", font=("Segoe UI", 9, "bold"), fill=color)
+
+    def create_stat_box(self, parent, label, value, color, col):
+        box = tk.Frame(parent, bg="white", padx=30, pady=30, highlightthickness=1, highlightbackground=BORDER_COLOR, width=220, height=160)
+        box.grid(row=0, column=col, padx=10, sticky="nsew")
+        box.grid_propagate(False)
+        parent.grid_columnconfigure(col, weight=1)
+        
+        tk.Label(box, text=label, font=("Segoe UI", 9, "bold"), bg="white", fg=TEXT_COLOR).pack(anchor="w")
+        tk.Label(box, text=f"₹{value:,.2f}", font=("Segoe UI", 18, "bold"), bg="white", fg=color).pack(anchor="w", pady=(20, 0))
+        
+        # Progress bar simulation
+        progress_bg = tk.Frame(box, bg="#f1f5f9", height=6)
+        progress_bg.pack(fill="x", pady=(20, 0))
+        tk.Frame(progress_bg, bg=color, height=6, width=100).pack(side="left")
+
+    def render_transactions(self):
+        if not hasattr(self, 'editing_id') or not self.editing_id:
+            self.current_upload = "No document uploaded"
+            self.editing_id = None
+            
+        header_frame = tk.Frame(self.page_container, bg=BG_COLOR)
+        header_frame.pack(fill="x", padx=50, pady=(0, 20))
+        tk.Label(header_frame, text="Accounting Transaction Entry", font=("Segoe UI", 22, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(side="left")
+        
+        # Customize Button for Transactions
+        tk.Button(header_frame, text="✎ CUSTOMIZE FORM", command=self.edit_trust_info, 
+                  bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=0, padx=15).pack(side="right")
+        
+        form_frame = tk.Frame(self.page_container, bg="white", padx=40, pady=40, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        form_frame.pack(fill="both", expand=True, padx=50)
+        
+        # Grid Layout for Form
+        tx_types = self.data['settings'].get('transaction_types', ["DONATION(DR)", "INCOME(CR)", "EXPENSES(DR)", "REIMBURSEMENT(DR)"])
+        
+        fields = [
+            ("Date (DD/MM/YYYY)", "entry", datetime.now().strftime(DATE_FORMAT)),
+            ("Particular", "entry"), 
+            ("Reference By", "entry"), 
+            ("Approved By", "entry"),
+            ("Required Amount", "entry"), 
+            ("Approved Amount", "entry"),
+            ("Type", "combo", tx_types),
+            ("Cr./Dr.", "combo", ["Cr.", "Dr."]), 
+            ("Payment Mode", "combo", ["CASH", "CHEQUE", "ONLINE", "RTGS/NEFT", "OTHER"]),
+            ("Cheque No./Reference No.", "entry"),
+            ("Cheque Date/Transaction Date", "entry"),
+            ("Bank From", "combo", self.data.get('banks', ["CASH"])),
+            ("Bank To", "combo", self.data.get('banks', ["CASH"])),
+            ("Beneficiary", "combo", self.data.get('beneficiaries', ["General"])),
+            ("Remark", "entry")
+        ]
+        
+        self.form_entries = {}
+        first_entry = None
+        
+        # List to track focus order
+        focus_widgets = []
+
+        for i, (label, ftype, *vals) in enumerate(fields):
+            row, col = divmod(i, 2)
+            tk.Label(form_frame, text=label, bg="white", font=("Segoe UI", 10, "bold"), fg=PRIMARY_COLOR).grid(row=row*2, column=col, sticky="w", pady=(15, 0), padx=15)
+            if ftype == "entry":
+                ent = tk.Entry(form_frame, font=("Segoe UI", 11), width=45, bd=1, relief="solid", takefocus=True)
+                ent.grid(row=row*2+1, column=col, pady=(5, 10), padx=15)
+                if vals: ent.insert(0, vals[0])
+                self.form_entries[label] = ent
+                focus_widgets.append(ent)
+                if not first_entry: first_entry = ent
+                # Bind Enter to move to next field
+                ent.bind("<Return>", lambda e: e.widget.tk_focusNext().focus())
+                # Bind FocusIn to scroll to widget
+                ent.bind("<FocusIn>", lambda e: self.scroll_to_widget(e.widget))
+            else:
+                cb = ttk.Combobox(form_frame, values=vals[0], font=("Segoe UI", 11), width=43, state="readonly", takefocus=True)
+                cb.grid(row=row*2+1, column=col, pady=(5, 10), padx=15)
+                if vals[0]: cb.set(vals[0][0])
+                self.form_entries[label] = cb
+                focus_widgets.append(cb)
+                if not first_entry: first_entry = cb
+                # Bind Enter to move to next field
+                cb.bind("<Return>", lambda e: e.widget.tk_focusNext().focus())
+                # Bind FocusIn to scroll to widget
+                cb.bind("<FocusIn>", lambda e: self.scroll_to_widget(e.widget))
+                
+                # Auto-select Cr/Dr based on Type
+                if label == "Type":
+                    def on_type_change(event):
+                        t_type = self.form_entries["Type"].get()
+                        if "INCOME" in t_type:
+                            self.form_entries["Cr./Dr."].set("Cr.")
+                        else:
+                            self.form_entries["Cr./Dr."].set("Dr.")
+                    cb.bind("<<ComboboxSelected>>", on_type_change)
+
+        # Set focus to the first field for better navigation
+        if first_entry:
+            first_entry.focus_set()
+
+        # Document Upload Section
+        upload_frame = tk.Frame(form_frame, bg="#fdfaf6", padx=20, pady=20, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        upload_frame.grid(row=20, column=0, columnspan=2, pady=30, sticky="ew", padx=15)
+        
+        tk.Label(upload_frame, text="Scan Documents / Attachments", bg="#fdfaf6", font=("Segoe UI", 10, "bold"), fg=PRIMARY_COLOR).pack(side="left")
+        self.file_path_var = tk.StringVar(value=os.path.basename(self.current_upload) if self.current_upload != "No document uploaded" else "No document uploaded")
+        tk.Label(upload_frame, textvariable=self.file_path_var, bg="#fdfaf6", fg=SECONDARY_COLOR, font=("Segoe UI", 9)).pack(side="left", padx=20)
+        upload_btn = tk.Button(upload_frame, text="UPLOAD DOCUMENT", command=self.upload_file, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8, takefocus=True)
+        upload_btn.pack(side="right")
+        focus_widgets.append(upload_btn)
+
+        # Action Buttons
+        btn_frame = tk.Frame(form_frame, bg="white")
+        btn_frame.grid(row=21, column=0, columnspan=2, pady=30)
+        
+        actions = [
+            ("SAVE & GENERATE RECEIPT", self.save_transaction, PRIMARY_COLOR, "white"),
+            ("PREVIEW", self.preview_transaction, "#f1f5f9", PRIMARY_COLOR),
+            ("CLEAR", lambda: self.navigate_to("TRANSACTIONS"), "#f1f5f9", PRIMARY_COLOR)
+        ]
+        
+        for text, cmd, bg, fg in actions:
+            btn = tk.Button(btn_frame, text=text, command=cmd, bg=bg, fg=fg, 
+                      font=("Segoe UI", 11, "bold"), padx=30, pady=12, bd=0, cursor="hand2", takefocus=True)
+            btn.pack(side="left", padx=10)
+            focus_widgets.append(btn)
+
+        # Recent Transactions Section (Combined View)
+        recent_frame = tk.Frame(form_frame, bg="white", pady=20)
+        recent_frame.grid(row=30, column=0, columnspan=2, sticky="ew")
+        
+        tk.Label(recent_frame, text="Recent Transactions (Combined View)", font=("Segoe UI", 12, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w", pady=(0, 10))
+        
+        cols = ("Date", "Particular", "Type", "Receipt No", "Amount", "Cr/Dr")
+        self.recent_tree = ttk.Treeview(recent_frame, columns=cols, show="headings", height=8)
+        
+        for col in cols:
+            self.recent_tree.heading(col, text=col.upper())
+            self.recent_tree.column(col, width=100, anchor="center")
+        self.recent_tree.column("Particular", width=250, anchor="w")
+        
+        self.recent_tree.pack(fill="x", expand=True)
+        self.refresh_recent_table()
+
+    def refresh_recent_table(self):
+        if not hasattr(self, 'recent_tree'): return
+        for item in self.recent_tree.get_children():
+            self.recent_tree.delete(item)
+        
+        # Show all transactions (Combined)
+        for t in self.data['transactions'][:10]: # Show last 10
+            self.recent_tree.insert("", "end", values=(
+                t['date'], 
+                t['particular'], 
+                t['type'], 
+                t['receipt_no'], 
+                f"₹{t['amount']:,.2f}", 
+                t['cr_dr']
+            ))
+
+    def upload_file(self):
+        path = filedialog.askopenfilename(title="Select Document", filetypes=[("All Files", "*.*"), ("PDF", "*.pdf"), ("Images", "*.jpg;*.png")])
+        if path:
+            self.file_path_var.set(os.path.basename(path))
+            self.current_upload = path
+
+    def preview_selected(self):
+    self.preview_transaction(transaction)
+    if not selected:
+        messagebox.showwarning("Selection Required", "Please select a transaction to preview.")
+        return
+
+    values = self.tree.item(selected[0], "values")
+    receipt_no = values[3]
+    transaction = next((t for t in self.data['transactions'] if t['receipt_no'] == receipt_no), None)
+
+    if transaction:
+        # ✅ FIX: ensure form_entries exists
+        if not hasattr(self, "form_entries"):
+            self.form_entries = {}
+
+        # Mock class
+        class MockEntry:
+            def __init__(self, val): 
+                self.val = val
+            def get(self): 
+                return self.val
+
+        # Backup (safe)
+        original_entries = self.form_entries.copy()
+
+        # Temporary mock data
+        self.form_entries = {
+            "Date (DD/MM/YYYY)": MockEntry(transaction['date']),
+            "Particular": MockEntry(transaction['particular']),
+            "Reference By": MockEntry(transaction['reference_by']),
+            "Approved By": MockEntry(transaction.get('approve_by', '')),
+            "Approved Amount": MockEntry(transaction['amount']),
+            "Type": MockEntry(transaction['type']),
+            "Cr./Dr.": MockEntry(transaction['cr_dr']),
+            "Payment Mode": MockEntry(transaction['payment_mode']),
+            "Cheque No./Reference No.": MockEntry(transaction.get('cheque_no', '')),
+            "Cheque Date/Transaction Date": MockEntry(transaction.get('cheque_date', '')),
+            "Remark": MockEntry(transaction['remark'])
+        }
+
+        self.current_preview_receipt_no = receipt_no
+        self.preview_transaction()
+
+        # Restore safely
+        self.form_entries = original_entries
+        if hasattr(self, 'current_preview_receipt_no'):
+            del self.current_preview_receipt_no
+
+        # Create a formatted receipt preview
+        preview_win = tk.Toplevel(self.root)
+        preview_win.title("Receipt Preview - HUTFT GOLD")
+        preview_win.geometry("600x900")
+        preview_win.configure(bg="white")
+        
+        # Scrollable area for receipt
+        canvas = tk.Canvas(preview_win, bg="white", highlightthickness=0)
+        sb = ttk.Scrollbar(preview_win, orient="vertical", command=canvas.yview)
+        receipt_container = tk.Frame(canvas, bg="white", padx=30, pady=30)
+        
+        receipt_container.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=receipt_container, anchor="nw", width=580)
+        canvas.configure(yscrollcommand=sb.set)
+        
+        canvas.pack(side="top", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        
+        receipt_frame = tk.Frame(receipt_container, bg="white", padx=40, pady=40, highlightthickness=2, highlightbackground=PRIMARY_COLOR)
+        receipt_frame.pack(fill="both", expand=True)
+        
+        # Header in Receipt
+        header_frame = tk.Frame(receipt_frame, bg="white")
+        header_frame.pack(fill="x")
+        
+        if self.logo_image:
+            # Resize logo for receipt
+            img = Image.open("logo.png")
+            img = img.resize((80, 80), Image.Resampling.LANCZOS)
+            receipt_logo = ImageTk.PhotoImage(img)
+            logo_lbl = tk.Label(header_frame, image=receipt_logo, bg="white")
+            logo_lbl.image = receipt_logo # Keep reference
+            logo_lbl.pack(side="left")
+            
+        title_frame = tk.Frame(header_frame, bg="white")
+        title_frame.pack(side="left", padx=20)
+        tk.Label(title_frame, text=self.data['trust_info']['name'], font=("Segoe UI", 15, "bold"), bg="white", fg=PRIMARY_COLOR, wraplength=350, justify="left").pack(anchor="w")
+        tk.Label(title_frame, text=self.data['trust_info']['address'], font=("Segoe UI", 7), bg="white", fg=SECONDARY_COLOR, wraplength=350, justify="left").pack(anchor="w", pady=2)
+        tk.Label(title_frame, text=f"Contact: {self.data['trust_info']['contact']} | Email: {self.data['trust_info']['email']}", font=("Segoe UI", 8), bg="white", fg=MUTED_TEXT).pack(anchor="w")
+        
+        tk.Frame(receipt_frame, height=3, bg=PRIMARY_COLOR).pack(fill="x", pady=25)
+        
+        tk.Label(receipt_frame, text="OFFICIAL PAYMENT RECEIPT", font=("Segoe UI", 16, "bold"), bg="white", fg=TEXT_COLOR).pack()
+        
+        meta_frame = tk.Frame(receipt_frame, bg="white")
+        meta_frame.pack(fill="x", pady=20)
+        
+        r_no = f"HTFT-{self.data['settings']['next_receipt_no']:05d}"
+        if hasattr(self, 'current_preview_receipt_no'):
+            r_no = self.current_preview_receipt_no
+
+        tk.Label(meta_frame, text=f"Receipt No: {r_no}", font=("Segoe UI", 11, "bold"), bg="white").pack(side="left")
+        
+        t_date = vals.get("Date (DD/MM/YYYY)", datetime.now().strftime(DATE_FORMAT))
+        tk.Label(meta_frame, text=f"Date: {t_date}", font=("Segoe UI", 11), bg="white").pack(side="right")
+        
+        tk.Frame(receipt_frame, height=1, bg=BORDER_COLOR).pack(fill="x", pady=10)
+        
+        details = [
+            ("Received From / Particular", vals.get("Particular", "")),
+            ("Reference By", vals.get("Reference By", "")),
+            ("Approved By", vals.get("Approved By", "")),
+            ("Transaction Type", vals.get("Type", "")),
+            ("Payment Mode", vals.get("Payment Mode", "")),
+            ("Reference Details", f"No: {vals.get('Cheque No./Reference No.', '')} | Date: {vals.get('Cheque Date/Transaction Date', '')}" if vals.get("Payment Mode") != "CASH" else ""),
+            ("Remark / Notes", vals.get("Remark", ""))
+        ]
+        
+        for label, val in details:
+            if not val: continue
+            row = tk.Frame(receipt_frame, bg="white")
+            row.pack(fill="x", pady=12)
+            tk.Label(row, text=f"{label}", font=("Segoe UI", 10, "bold"), bg="white", width=25, anchor="w").pack(side="left")
+            tk.Label(row, text=f":  {val or 'N/A'}", font=("Segoe UI", 10), bg="white", wraplength=300, justify="left").pack(side="left")
+            
+        # Amount Box
+        amt_box = tk.Frame(receipt_frame, bg="#f8fafc", padx=20, pady=20, highlightthickness=1, highlightbackground=PRIMARY_COLOR)
+        amt_box.pack(fill="x", pady=30)
+        tk.Label(amt_box, text="TOTAL AMOUNT PAID", font=("Segoe UI", 11, "bold"), bg="#f8fafc", fg=PRIMARY_COLOR).pack(side="left")
+        tk.Label(amt_box, text=f"₹ {float(vals.get('Approved Amount') or 0):,.2f}", font=("Segoe UI", 18, "bold"), bg="#f8fafc", fg=PRIMARY_COLOR).pack(side="right")
+        
+        tk.Label(receipt_frame, text="This is a computer generated receipt and does not require a physical signature.", font=("Segoe UI", 8, "italic"), bg="white", fg=MUTED_TEXT).pack(side="bottom", pady=10)
+        tk.Label(receipt_frame, text="Authorized Signatory", font=("Segoe UI", 10, "bold"), bg="white").pack(side="bottom", pady=40)
+        
+        btn_frame = tk.Frame(preview_win, bg="white", pady=20)
+        btn_frame.pack(side="bottom", fill="x")
+        
+        def live_print():
+            # In a real app, we'd generate a PDF and use os.startfile(path, "print")
+            # For now, we simulate the 'Live Print' connection
+            messagebox.showinfo("Live Print", f"Connecting to system printer...\nSending Receipt {r_no} to queue.")
+            
+        def live_share():
+            # Simulate system share
+            messagebox.showinfo("Live Share", f"Opening system sharing dialog for Receipt {r_no}...\nOptions: WhatsApp, Email, Drive.")
+
+        def save_receipt_pdf():
+            current_t = {
+                "date": t_date,
+                "particular": vals.get("Particular", ""),
+                "receipt_no": r_no,
+                "amount": float(vals.get('Approved Amount') or 0),
+                "type": vals.get("Type", ""),
+                "cr_dr": vals.get("Cr./Dr.", "Cr."),
+                "payment_mode": vals.get("Payment Mode", ""),
+                "remark": vals.get("Remark", "")
+            }
+            self.export_to_pdf([current_t])
+
+        tk.Button(btn_frame, text="LIVE PRINT", command=live_print, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), padx=30, pady=10).pack(side="left", padx=10, expand=True)
+        tk.Button(btn_frame, text="SAVE AS PDF", command=save_receipt_pdf, bg="#3b82f6", fg="white", font=("Segoe UI", 10, "bold"), padx=30, pady=10).pack(side="left", padx=10, expand=True)
+        tk.Button(btn_frame, text="LIVE SHARE", command=live_share, bg="#10b981", fg="white", font=("Segoe UI", 10, "bold"), padx=30, pady=10).pack(side="left", padx=10, expand=True)
+
+    def save_transaction(self, event=None):
+        if not self.is_authenticated or self.pages[self.current_page_index] != "TRANSACTIONS":
+            return
+        try:
+            date_str = self.form_entries["Date (DD/MM/YYYY)"].get()
+            particular = self.form_entries["Particular"].get()
+            req_amt = float(self.form_entries["Required Amount"].get() or 0)
+            app_amt = float(self.form_entries["Approved Amount"].get() or req_amt)
+            t_type = self.form_entries["Type"].get()
+            cr_dr = self.form_entries["Cr./Dr."].get()
+            
+            if not particular: raise ValueError("Particular is required")
+            try:
+                datetime.strptime(date_str, DATE_FORMAT)
+            except:
+                raise ValueError("Invalid Date format. Use DD/MM/YYYY")
+            
+            new_t = {
+                "id": self.editing_id if self.editing_id else str(datetime.now().timestamp()),
+                "date": date_str,
+                "particular": particular,
+                "reference_by": self.form_entries["Reference By"].get(),
+                "approve_by": self.form_entries["Approved By"].get(),
+                "required_amount": req_amt,
+                "amount": app_amt,
+                "type": t_type,
+                "cr_dr": cr_dr,
+                "payment_mode": self.form_entries["Payment Mode"].get(),
+                "cheque_no": self.form_entries["Cheque No./Reference No."].get(),
+                "cheque_date": self.form_entries["Cheque Date/Transaction Date"].get(),
+                "bank_from": self.form_entries["Bank From"].get(),
+                "bank_to": self.form_entries["Bank To"].get(),
+                "beneficiary": self.form_entries["Beneficiary"].get(),
+                "remark": self.form_entries["Remark"].get(),
+                "attachment": getattr(self, 'current_upload', "No document uploaded")
+            }
+
+            if self.editing_id:
+                existing = next((t for t in self.data['transactions'] if t['id'] == self.editing_id), None)
+                new_t["receipt_no"] = existing['receipt_no'] if existing else f"HTFT-{self.data['settings']['next_receipt_no']:05d}"
+                
+                for i, t in enumerate(self.data['transactions']):
+                    if t['id'] == self.editing_id:
+                        self.data['transactions'][i] = new_t
+                        break
+                self.editing_id = None
+                msg = "Transaction Updated Successfully!"
+            else:
+                receipt_no = self.data['settings']['next_receipt_no']
+                self.data['settings']['next_receipt_no'] += 1
+                new_t["receipt_no"] = f"HTFT-{receipt_no:05d}"
+                self.data['transactions'].insert(0, new_t)
+                msg = f"Transaction Recorded!\nReceipt: {new_t['receipt_no']}"
+            
+            self.save_data()
+            messagebox.showinfo("Success", msg)
+            self.navigate_to("REPORTS")
+        except ValueError as e:
+            messagebox.showerror("Validation Error", f"Please check your inputs: {str(e)}")
+
+    def render_reports(self):
+        header_frame = tk.Frame(self.page_container, bg=BG_COLOR)
+        header_frame.pack(fill="x", padx=50, pady=(0, 20))
+        tk.Label(header_frame, text="Financial Reports & Analysis", font=("Segoe UI", 22, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(side="left")
+        
+        # Edit Button for Reports Customization
+        tk.Button(header_frame, text="✎ CUSTOMIZE REPORTS", command=self.edit_trust_info, 
+                  bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 8, "bold"), bd=0, padx=15).pack(side="right")
+        
+        # Report Controls
+        ctrl_frame = tk.Frame(self.page_container, bg="white", padx=30, pady=20, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        ctrl_frame.pack(fill="x", padx=50, pady=(0, 10))
+        
+        tk.Label(ctrl_frame, text="Filter Report Type:", bg="white", font=("Segoe UI", 10, "bold")).pack(side="left", padx=10)
+        self.report_filter = tk.StringVar(value="ALL")
+        filters = [("Combine", "ALL"), ("Donation", "DONATION"), ("Income", "INCOME"), ("Expenses", "EXPENSES"), ("Reimbursement", "REIMBURSEMENT")]
+        for label, val in filters:
+            tk.Radiobutton(ctrl_frame, text=label, variable=self.report_filter, value=val, 
+                          command=self.refresh_report_table, bg="white", font=("Segoe UI", 10)).pack(side="left", padx=15)
+        
+        # Sort Order
+        tk.Label(ctrl_frame, text="Sort By:", bg="white", font=("Segoe UI", 10, "bold")).pack(side="left", padx=(30, 10))
+        self.sort_order = tk.StringVar(value="DESC")
+        sorts = [("Newest First", "DESC"), ("Oldest First", "ASC")]
+        for label, val in sorts:
+            tk.Radiobutton(ctrl_frame, text=label, variable=self.sort_order, value=val, 
+                          command=self.refresh_report_table, bg="white", font=("Segoe UI", 10)).pack(side="left", padx=10)
+        
+        tk.Button(ctrl_frame, text="EXPORT EXCEL", command=self.export_to_excel, bg="#10b981", fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=15, pady=5).pack(side="right", padx=5)
+        tk.Button(ctrl_frame, text="PRINT PDF", command=self.export_to_pdf, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=15, pady=5).pack(side="right", padx=5)
+        
+        # Advanced Filters
+        filter_frame = tk.Frame(self.page_container, bg="white", padx=30, pady=10, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        filter_frame.pack(fill="x", padx=50, pady=(0, 20))
+        
+        # Date Filters
+        tk.Label(filter_frame, text="From:", bg="white", font=("Segoe UI", 9, "bold")).grid(row=0, column=0, padx=5)
+        self.date_from = tk.Entry(filter_frame, width=12, font=("Segoe UI", 9))
+        self.date_from.grid(row=0, column=1, padx=5)
+        
+        tk.Label(filter_frame, text="To:", bg="white", font=("Segoe UI", 9, "bold")).grid(row=0, column=2, padx=5)
+        self.date_to = tk.Entry(filter_frame, width=12, font=("Segoe UI", 9))
+        self.date_to.grid(row=0, column=3, padx=5)
+        
+        # Search
+        tk.Label(filter_frame, text="Search:", bg="white", font=("Segoe UI", 9, "bold")).grid(row=0, column=4, padx=5)
+        self.search_var = tk.Entry(filter_frame, width=20, font=("Segoe UI", 9))
+        self.search_var.grid(row=0, column=5, padx=5)
+        
+        # Bank Filter
+        tk.Label(filter_frame, text="Bank:", bg="white", font=("Segoe UI", 9, "bold")).grid(row=0, column=6, padx=5)
+        self.bank_filter = ttk.Combobox(filter_frame, values=["ALL"] + self.data.get('banks', []), width=15, state="readonly")
+        self.bank_filter.set("ALL")
+        self.bank_filter.grid(row=0, column=7, padx=5)
+        
+        # Beneficiary Filter
+        tk.Label(filter_frame, text="Beneficiary:", bg="white", font=("Segoe UI", 9, "bold")).grid(row=0, column=8, padx=5)
+        self.beneficiary_filter = ttk.Combobox(filter_frame, values=["ALL"] + self.data.get('beneficiaries', []), width=15, state="readonly")
+        self.beneficiary_filter.set("ALL")
+        self.beneficiary_filter.grid(row=0, column=9, padx=5)
+        
+        tk.Button(filter_frame, text="APPLY", command=self.refresh_report_table, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 8, "bold"), padx=10).grid(row=0, column=10, padx=10)
+        tk.Button(filter_frame, text="RESET", command=self.reset_filters, bg=BG_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 8, "bold"), padx=10).grid(row=0, column=11, padx=5)
+        
+        # Table
+        table_frame = tk.Frame(self.page_container, bg="white", highlightthickness=1, highlightbackground=BORDER_COLOR)
+        table_frame.pack(fill="both", expand=True, padx=50)
+        
+        cols = ("Date", "Particular", "Type", "Receipt No", "Amount", "Cr/Dr", "Reference", "Approved By", "Mode", "Remark")
+        self.tree = ttk.Treeview(table_frame, columns=cols, show="headings")
+        
+        for col in cols:
+            self.tree.heading(col, text=col.upper())
+            self.tree.column(col, width=100, anchor="center", stretch=True)
+        self.tree.column("Particular", width=200, anchor="w", stretch=True)
+        self.tree.column("Remark", width=150, anchor="w", stretch=True)
+        
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(table_frame, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+
+        # Action Buttons for Table
+        table_actions = tk.Frame(self.page_container, bg=BG_COLOR)
+        table_actions.pack(fill="x", padx=50, pady=10)
+        
+        tk.Button(table_actions, text="✎ EDIT TRANSACTION", command=self.edit_selected, 
+                  bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="left")
+        tk.Button(table_actions, text="🗑 DELETE TRANSACTION", command=self.delete_transaction, 
+                  bg="#ef4444", fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="left", padx=10)
+        tk.Button(table_actions, text="👁 PREVIEW RECEIPT", command=self.preview_selected, 
+                  bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="left")
+        tk.Button(table_actions, text="📄 VIEW DETAILS", command=self.view_details, 
+                  bg=SECONDARY_COLOR, fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="left", padx=10)
+        tk.Button(table_actions, text="📎 VIEW ATTACHMENT", command=self.view_attachment, 
+                  bg="#3b82f6", fg="white", font=("Segoe UI", 9, "bold"), bd=0, padx=20, pady=8).pack(side="left")
+
+        # Totals Bar
+        self.totals_bar = tk.Frame(self.page_container, bg=PRIMARY_COLOR, padx=40, pady=15)
+        self.totals_bar.pack(fill="x", padx=50, pady=20)
+        
+        self.total_income_lbl = tk.Label(self.totals_bar, text="INCOME: ₹0.00", font=("Segoe UI", 10, "bold"), bg=PRIMARY_COLOR, fg="white")
+        self.total_income_lbl.pack(side="left", padx=20)
+        
+        self.total_expense_lbl = tk.Label(self.totals_bar, text="EXPENSES: ₹0.00", font=("Segoe UI", 10, "bold"), bg=PRIMARY_COLOR, fg="white")
+        self.total_expense_lbl.pack(side="left", padx=20)
+        
+        self.total_donation_lbl = tk.Label(self.totals_bar, text="DONATIONS: ₹0.00", font=("Segoe UI", 10, "bold"), bg=PRIMARY_COLOR, fg="white")
+        self.total_donation_lbl.pack(side="left", padx=20)
+        
+        self.total_reimbursement_lbl = tk.Label(self.totals_bar, text="REIMBURSEMENTS: ₹0.00", font=("Segoe UI", 10, "bold"), bg=PRIMARY_COLOR, fg="white")
+        self.total_reimbursement_lbl.pack(side="left", padx=20)
+        
+        self.total_label = tk.Label(self.totals_bar, text="NET BALANCE: ₹0.00", font=("Segoe UI", 14, "bold"), bg=PRIMARY_COLOR, fg=ACCENT_COLOR)
+        self.total_label.pack(side="right")
+        
+        self.refresh_report_table()
+
+    def view_details(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a transaction to view details.")
+            return
+        
+        values = self.tree.item(selected[0], "values")
+        receipt_no = values[3]
+        transaction = next((t for t in self.data['transactions'] if t['receipt_no'] == receipt_no), None)
+        
+        if transaction:
+            detail_win = tk.Toplevel(self.root)
+            detail_win.title(f"Transaction Details - {receipt_no}")
+            detail_win.geometry("500x600")
+            detail_win.configure(bg="white")
+            
+            tk.Label(detail_win, text="Full Transaction Details", font=("Segoe UI", 16, "bold"), bg="white", fg=PRIMARY_COLOR, pady=20).pack()
+            
+            content = tk.Frame(detail_win, bg="white", padx=30)
+            content.pack(fill="both", expand=True)
+            
+            for k, v in transaction.items():
+                if k == 'id': continue
+                row = tk.Frame(content, bg="white", pady=5)
+                row.pack(fill="x")
+                tk.Label(row, text=k.replace('_', ' ').title(), font=("Segoe UI", 10, "bold"), bg="white", width=15, anchor="w").pack(side="left")
+                tk.Label(row, text=f": {v}", font=("Segoe UI", 10), bg="white", wraplength=300, justify="left").pack(side="left")
+            
+            tk.Button(detail_win, text="CLOSE", command=detail_win.destroy, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), padx=30, pady=10).pack(pady=20)
+
+    def view_attachment(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a transaction to view attachment.")
+            return
+        
+        values = self.tree.item(selected[0], "values")
+        receipt_no = values[3]
+        transaction = next((t for t in self.data['transactions'] if t['receipt_no'] == receipt_no), None)
+        
+        if transaction and transaction.get('attachment') and transaction['attachment'] != "No document uploaded":
+            try:
+                # Use absolute path if possible
+                file_path = os.path.abspath(transaction['attachment'])
+                if os.path.exists(file_path):
+                    webbrowser.open(f"file://{file_path}")
+                else:
+                    messagebox.showerror("Error", f"File not found: {transaction['attachment']}")
+            except Exception as e:
+                # Fallback to os.startfile for Windows if webbrowser fails
+                try:
+                    os.startfile(transaction['attachment'])
+                except:
+                    messagebox.showerror("Error", f"Could not open file: {transaction['attachment']}\n{str(e)}")
+        else:
+            messagebox.showinfo("No Attachment", "No document attached to this transaction.")
+
+    def edit_selected(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a transaction to edit.")
+            return
+        
+        values = self.tree.item(selected[0], "values")
+        receipt_no = values[3]
+        transaction = next((t for t in self.data['transactions'] if t['receipt_no'] == receipt_no), None)
+        
+        if transaction:
+            self.editing_id = transaction['id']
+            self.current_upload = transaction.get('attachment', "No document uploaded")
+            self.navigate_to("TRANSACTIONS")
+            # Fill the form with transaction data
+            self.form_entries["Date (DD/MM/YYYY)"].delete(0, tk.END)
+            self.form_entries["Date (DD/MM/YYYY)"].insert(0, transaction['date'])
+            self.form_entries["Particular"].delete(0, tk.END)
+            self.form_entries["Particular"].insert(0, transaction['particular'])
+            self.form_entries["Reference By"].delete(0, tk.END)
+            self.form_entries["Reference By"].insert(0, transaction['reference_by'])
+            self.form_entries["Approved By"].delete(0, tk.END)
+            self.form_entries["Approved By"].insert(0, transaction.get('approve_by', ''))
+            self.form_entries["Required Amount"].delete(0, tk.END)
+            self.form_entries["Required Amount"].insert(0, transaction['required_amount'])
+            self.form_entries["Approved Amount"].delete(0, tk.END)
+            self.form_entries["Approved Amount"].insert(0, transaction['amount'])
+            self.form_entries["Type"].set(transaction['type'].replace("(CR)", "(DR)") if "REIMBURSEMENT" in transaction['type'] else transaction['type'])
+            self.form_entries["Cr./Dr."].set(transaction['cr_dr'])
+            self.form_entries["Payment Mode"].set(transaction['payment_mode'])
+            self.form_entries["Cheque No./Reference No."].delete(0, tk.END)
+            self.form_entries["Cheque No./Reference No."].insert(0, transaction.get('cheque_no', ''))
+            self.form_entries["Cheque Date/Transaction Date"].delete(0, tk.END)
+            self.form_entries["Cheque Date/Transaction Date"].insert(0, transaction.get('cheque_date', ''))
+            self.form_entries["Remark"].delete(0, tk.END)
+            self.form_entries["Remark"].insert(0, transaction['remark'])
+            
+            messagebox.showinfo("Edit Mode", f"Editing Transaction {receipt_no}. Changes will be updated on save.")
+
+    def delete_transaction(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a transaction to delete.")
+            return
+        
+        if messagebox.askyesno("Confirm Delete", "Are you sure you want to delete this transaction permanently?"):
+            for item in selected:
+                values = self.tree.item(item, "values")
+                receipt_no = values[3]
+                # Find and remove from data
+                self.data['transactions'] = [t for t in self.data['transactions'] if t['receipt_no'] != receipt_no]
+            
+            self.save_data()
+            self.refresh_report_table()
+            messagebox.showinfo("Deleted", "Transaction(s) deleted successfully.")
+
+    def preview_selected(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a transaction to preview.")
+            return
+        
+        values = self.tree.item(selected[0], "values")
+        receipt_no = values[3]
+        transaction = next((t for t in self.data['transactions'] if t['receipt_no'] == receipt_no), None)
+        
+        if transaction:
+            # Mock form entries for preview window
+            class MockEntry:
+                def __init__(self, val): self.val = val
+                def get(self): return self.val
+            
+            original_entries = self.form_entries
+            self.form_entries = {
+                "Date (DD/MM/YYYY)": MockEntry(transaction['date']),
+                "Particular": MockEntry(transaction['particular']),
+                "Reference By": MockEntry(transaction['reference_by']),
+                "Approved By": MockEntry(transaction.get('approve_by', '')),
+                "Approved Amount": MockEntry(transaction['amount']),
+                "Type": MockEntry(transaction['type']),
+                "Cr./Dr.": MockEntry(transaction['cr_dr']),
+                "Payment Mode": MockEntry(transaction['payment_mode']),
+                "Cheque No./Reference No.": MockEntry(transaction.get('cheque_no', '')),
+                "Cheque Date/Transaction Date": MockEntry(transaction.get('cheque_date', '')),
+                "Remark": MockEntry(transaction['remark'])
+            }
+            self.current_preview_receipt_no = receipt_no
+            self.preview_transaction()
+            delattr(self, 'current_preview_receipt_no')
+            self.form_entries = original_entries
+
+    def reset_filters(self):
+        self.report_filter.set("ALL")
+        self.date_from.delete(0, tk.END)
+        self.date_to.delete(0, tk.END)
+        self.search_var.delete(0, tk.END)
+        self.bank_filter.set("ALL")
+        self.beneficiary_filter.set("ALL")
+        self.refresh_report_table()
+
+    def parse_date(self, date_str):
+        """Robustly parse date strings trying multiple formats."""
+        if not date_str:
+            return datetime.now()
+        for fmt in (DATE_FORMAT, "%Y-%m-%d", "%d-%m-%Y", "%m/%d/%Y"):
+            try:
+                return datetime.strptime(date_str, fmt)
+            except ValueError:
+                continue
+        # Fallback to a very old date if parsing fails completely to avoid crashes
+        return datetime(1900, 1, 1)
+
+    def get_filtered_transactions(self):
+        f = self.report_filter.get()
+        d_from = self.date_from.get().strip()
+        d_to = self.date_to.get().strip()
+        search = self.search_var.get().lower().strip()
+        bank = self.bank_filter.get()
+        beneficiary = self.beneficiary_filter.get()
+        sort_ord = self.sort_order.get()
+        
+        filtered = []
+        for t in self.data['transactions']:
+            # Type Filter
+            if f != "ALL" and f not in t['type']: continue
+            
+            # Date Filter (Convert to datetime for comparison)
+            dt_t = self.parse_date(t['date'])
+            
+            if d_from:
+                try:
+                    dt_f = datetime.strptime(d_from, DATE_FORMAT)
+                    if dt_t < dt_f: continue
+                except: pass
+            if d_to:
+                try:
+                    dt_t = datetime.strptime(t['date'], DATE_FORMAT)
+                    dt_to = datetime.strptime(d_to, DATE_FORMAT)
+                    if dt_t > dt_to: continue
+                except: pass
+            
+            # Search Filter
+            if search and search not in t['particular'].lower() and search not in t.get('remark', '').lower():
+                continue
+            
+            # Bank Filter
+            if bank != "ALL":
+                if t.get('bank_from') != bank and t.get('bank_to') != bank:
+                    continue
+            
+            # Beneficiary Filter
+            if beneficiary != "ALL":
+                if t.get('beneficiary') != beneficiary:
+                    continue
+                    
+            filtered.append(t)
+            
+        # Sort using robust parsing
+        filtered.sort(key=lambda x: self.parse_date(x['date']), reverse=(sort_ord == "DESC"))
+        return filtered
+
+    def refresh_report_table(self):
+        if not hasattr(self, 'tree') or not hasattr(self, 'total_income_lbl'):
+            return
+
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+            
+        filtered = self.get_filtered_transactions()
+        
+        # Formula: (=CR AMOUNT - DR AMOUNT)
+        # CR: INCOME
+        # DR: EXPENSES, DONATION, REIMBURSEMENT
+        total_cr = sum(t['amount'] for t in filtered if t.get('cr_dr') == 'Cr.')
+        total_dr = sum(t['amount'] for t in filtered if t.get('cr_dr') == 'Dr.')
+        
+        # Breakdown for labels - use flexible matching
+        total_exp = sum(t['amount'] for t in filtered if "EXPENSES" in t.get('type', '').upper())
+        total_don = sum(t['amount'] for t in filtered if "DONATION" in t.get('type', '').upper())
+        total_reim = sum(t['amount'] for t in filtered if "REIMBURSEMENT" in t.get('type', '').upper())
+        
+        net_total = total_cr - total_dr
+        
+        for t in filtered:
+            self.tree.insert("", "end", values=(
+                t['date'], 
+                t['particular'], 
+                t['type'], 
+                t['receipt_no'], 
+                f"₹{t['amount']:,.2f}", 
+                t['cr_dr'], 
+                t['reference_by'], 
+                t.get('approve_by', 'N/A'),
+                t['payment_mode'],
+                t.get('remark', '')
+            ))
+            
+        self.total_income_lbl.config(text=f"INCOME (CR): ₹{total_cr:,.2f}")
+        self.total_expense_lbl.config(text=f"NET EXPENSES (DR): ₹{total_exp:,.2f}")
+        self.total_donation_lbl.config(text=f"DONATIONS: ₹{total_don:,.2f}")
+        self.total_reimbursement_lbl.config(text=f"REIMBURSEMENTS: ₹{total_reim:,.2f}")
+        self.total_label.config(text=f"NET BALANCE: ₹{net_total:,.2f}")
+
+    def export_to_excel(self):
+        try:
+            import pandas as pd
+            filtered_data = self.get_filtered_transactions()
+            if not filtered_data:
+                messagebox.showwarning("No Data", "No transactions found for the current filters.")
+                return
+            
+            df = pd.DataFrame(filtered_data)
+            # Reorder and rename columns for better report
+            cols_map = {
+                'date': 'Date',
+                'particular': 'Particular',
+                'type': 'Type',
+                'receipt_no': 'Receipt No',
+                'amount': 'Amount',
+                'cr_dr': 'Cr/Dr',
+                'reference_by': 'Reference By',
+                'approve_by': 'Approved By',
+                'payment_mode': 'Mode',
+                'bank_from': 'Bank From',
+                'bank_to': 'Bank To',
+                'beneficiary': 'Beneficiary',
+                'remark': 'Remark'
+            }
+            # Ensure all columns exist in df
+            for col in cols_map.keys():
+                if col not in df.columns:
+                    df[col] = ""
+                    
+            df = df[list(cols_map.keys())].rename(columns=cols_map)
+            
+            auto_name = f"HUTFT_Report_{datetime.now().strftime('%d_%m_%Y_%H%M')}.xlsx"
+            path = filedialog.asksaveasfilename(initialfile=auto_name, defaultextension=".xlsx", filetypes=[("Excel Files", "*.xlsx")])
+            if path:
+                df.to_excel(path, index=False)
+                messagebox.showinfo("Success", f"Report exported to {path}")
+        except ImportError:
+            messagebox.showerror("Error", "Pandas or Openpyxl library not found. Please install them to use this feature.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to export: {str(e)}")
+
+    def export_to_pdf(self, data_to_export=None):
+        try:
+            from reportlab.lib import colors
+            from reportlab.lib.pagesizes import A4
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image as RLImage
+            from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+            from reportlab.lib.units import cm
+            import os
+            
+            if data_to_export:
+                filtered_data = data_to_export
+                is_single = len(data_to_export) == 1
+            else:
+                filtered_data = self.get_filtered_transactions()
+                is_single = False
+
+            if not filtered_data:
+                messagebox.showwarning("No Data", "No transactions found for the current filters.")
+                return
+            
+            auto_name = f"HUTFT_Receipt_{filtered_data[0]['receipt_no']}.pdf" if is_single else f"HUTFT_Report_{datetime.now().strftime('%d_%m_%Y')}.pdf"
+            path = filedialog.asksaveasfilename(initialfile=auto_name, defaultextension=".pdf", filetypes=[("PDF Files", "*.pdf")])
+            if not path: return
+            
+            # Use A4 pagesize as requested
+            doc = SimpleDocTemplate(path, pagesize=A4, rightMargin=1*cm, leftMargin=1*cm, topMargin=1*cm, bottomMargin=1*cm)
+            elements = []
+            styles = getSampleStyleSheet()
+            
+            # Custom Styles
+            title_style = ParagraphStyle('TrustTitle', parent=styles['Title'], fontSize=18, textColor=colors.HexColor(PRIMARY_COLOR), spaceAfter=5, alignment=1)
+            address_style = ParagraphStyle('TrustAddress', parent=styles['Normal'], fontSize=9, alignment=1, textColor=colors.HexColor(SECONDARY_COLOR))
+            header_style = ParagraphStyle('ReportHeader', parent=styles['Heading2'], alignment=1, spaceBefore=10, spaceAfter=20)
+            
+            # Trust Header (Ensures details are NOT cut off)
+            if os.path.exists("logo.png"):
+                try:
+                    logo = RLImage("logo.png", width=2*cm, height=2*cm)
+                    logo.hAlign = 'CENTER'
+                    elements.append(logo)
+                    elements.append(Spacer(1, 0.2*cm))
+                except:
+                    pass
+
+            elements.append(Paragraph(self.data['trust_info']['name'], title_style))
+            elements.append(Paragraph(self.data['trust_info']['address'], address_style))
+            elements.append(Paragraph(f"Contact: {self.data['trust_info']['contact']} | Email: {self.data['trust_info']['email']}", address_style))
+            
+            report_title = "OFFICIAL PAYMENT RECEIPT" if is_single else "FINANCIAL TRANSACTION REPORT"
+            elements.append(Paragraph(report_title, header_style))
+            
+            # Table Data with Wrapping for Particular
+            data = [["Date", "Particular", "Type", "Receipt No", "Amount", "Cr/Dr", "Mode"]]
+            
+            # Define column widths for A4 (Total width approx 19cm)
+            col_widths = [2.2*cm, 6.5*cm, 3.0*cm, 2.5*cm, 2.0*cm, 1.2*cm, 1.6*cm]
+            
+            for t in filtered_data:
+                # Use Paragraph for Particular to allow wrapping
+                particular_p = Paragraph(t['particular'], styles['Normal'])
+                data.append([
+                    t['date'],
+                    particular_p,
+                    t['type'],
+                    t['receipt_no'],
+                    f"{t['amount']:,.2f}",
+                    t['cr_dr'],
+                    t['payment_mode']
+                ])
+            
+            t = Table(data, colWidths=col_widths)
+            t.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(PRIMARY_COLOR)),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, 0), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                ('FONTSIZE', (0, 1), (-1, -1), 9),
+            ]))
+            elements.append(t)
+            
+            if is_single:
+                elements.append(Spacer(1, 30))
+                elements.append(Paragraph(f"<b>Remark:</b> {filtered_data[0].get('remark', 'N/A')}", styles['Normal']))
+                elements.append(Spacer(1, 60))
+                elements.append(Paragraph("<b>Authorized Signatory</b>", styles['Normal']))
+                elements.append(Spacer(1, 5))
+                elements.append(Paragraph("<font size='8' color='grey'><i>This is a computer generated receipt.</i></font>", styles['Normal']))
+
+            doc.build(elements)
+            messagebox.showinfo("Success", f"PDF generated at {path}")
+            
+        except ImportError:
+            messagebox.showerror("Error", "ReportLab library not found. Please install it to use this feature.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to generate PDF: {str(e)}")
+
+    def render_backup(self):
+        center_frame = tk.Frame(self.page_container, bg=BG_COLOR, pady=100)
+        center_frame.pack(fill="both", expand=True)
+        
+        card = tk.Frame(center_frame, bg="white", padx=60, pady=60, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        card.pack()
+        
+        tk.Label(card, text="System Backup & Data Portability", font=("Segoe UI", 18, "bold"), bg="white", fg=PRIMARY_COLOR).pack(pady=(0, 40))
+        
+        tk.Button(card, text="EXPORT FULL BACKUP (.JSON)", command=self.export_data, bg="#10b981", fg="white", 
+                  font=("Segoe UI", 12, "bold"), width=35, pady=18, bd=0).pack(pady=10)
+        
+        tk.Button(card, text="IMPORT RESTORE FILE (.JSON)", command=self.import_data, bg=PRIMARY_COLOR, fg="white", 
+                  font=("Segoe UI", 12, "bold"), width=35, pady=18, bd=0).pack(pady=10)
+        
+        tk.Button(card, text="BULK IMPORT FROM CSV (.CSV)", command=self.import_csv, bg=SECONDARY_COLOR, fg="white", 
+                  font=("Segoe UI", 12, "bold"), width=35, pady=18, bd=0).pack(pady=10)
+
+    def import_csv(self):
+        path = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
+        if path:
+            try:
+                import csv
+                with open(path, mode='r', encoding='utf-8') as f:
+                    reader = csv.DictReader(f)
+                    count = 0
+                    for row in reader:
+                        # Map CSV columns to transaction fields
+                        # Expected columns: Date, Particular, Amount, Type, Cr/Dr, Mode
+                        raw_date = row.get('Date', datetime.now().strftime(DATE_FORMAT))
+                        norm_date = self.parse_date(raw_date).strftime(DATE_FORMAT)
+                        
+                        new_t = {
+                            "id": str(datetime.now().timestamp() + count),
+                            "date": norm_date,
+                            "particular": row.get('Particular', 'Legacy Entry'),
+                            "reference_by": row.get('Reference', 'Imported'),
+                            "approve_by": row.get('Approve', 'Admin'),
+                            "required_amount": float(row.get('Amount', 0)),
+                            "amount": float(row.get('Amount', 0)),
+                            "type": row.get('Type', 'INCOME(CR)'),
+                            "cr_dr": row.get('Cr/Dr', 'Cr.'),
+                            "receipt_no": f"HTFT-LEGACY-{random.randint(1000, 9999)}",
+                            "payment_mode": row.get('Mode', 'OTHER'),
+                            "remark": row.get('Remark', 'Imported from legacy CSV'),
+                            "attachment": "No document uploaded"
+                        }
+                        self.data['transactions'].append(new_t)
+                        count += 1
+                
+                self.save_data()
+                messagebox.showinfo("Success", f"Successfully imported {count} transactions from CSV!")
+                self.navigate_to("REPORTS")
+            except Exception as e:
+                messagebox.showerror("Import Error", f"Failed to import CSV: {e}\nEnsure columns match: Date, Particular, Amount, Type, Cr/Dr, Mode")
+        
+        tk.Label(card, text="Note: All accounting data is stored locally for maximum privacy.", fg=MUTED_TEXT, bg="white", font=("Segoe UI", 10)).pack(pady=30)
+
+    def export_data(self):
+        auto_name = f"HUTFT_Backup_{datetime.now().strftime('%d_%m_%Y')}.json"
+        path = filedialog.asksaveasfilename(initialfile=auto_name, defaultextension=".json", filetypes=[("JSON Backup", "*.json")])
+        if path:
+            with open(path, 'w') as f:
+                json.dump(self.data, f, indent=4)
+            messagebox.showinfo("Success", "System backup created successfully!")
+
+    def import_data(self):
+        path = filedialog.askopenfilename(filetypes=[("JSON Backup", "*.json")])
+        if path:
+            if messagebox.askyesno("Confirm Restore", "This will overwrite all current data. Proceed?"):
+                try:
+                    with open(path, 'r') as f:
+                        self.data = json.load(f)
+                    self.save_data()
+                    messagebox.showinfo("Success", "System restored from backup. Refreshing...")
+                    self.navigate_to("DASHBOARD")
+                except:
+                    messagebox.showerror("Error", "Invalid backup file format.")
+
+    def render_about(self):
+        info = self.data['trust_info']
+        
+        # Header Section
+        header = tk.Frame(self.page_container, bg=PRIMARY_COLOR, pady=40)
+        header.pack(fill="x")
+        
+        # Logo in About
+        if self.logo_image:
+            # Resize for about header
+            img = Image.open("logo.png")
+            img = img.resize((100, 100), Image.Resampling.LANCZOS)
+            about_logo = ImageTk.PhotoImage(img)
+            logo_lbl = tk.Label(header, image=about_logo, bg=PRIMARY_COLOR)
+            logo_lbl.image = about_logo
+            logo_lbl.pack(pady=(0, 10))
+
+        tk.Label(header, text=info['name'], font=("Segoe UI", 26, "bold"), bg=PRIMARY_COLOR, fg="white").pack()
+        tk.Label(header, text=info['address'], font=("Segoe UI", 11), bg=PRIMARY_COLOR, fg=ACCENT_COLOR).pack(pady=10)
+        tk.Button(header, text="EDIT HEADER", command=self.edit_trust_info, bg=SECONDARY_COLOR, fg="white", font=("Segoe UI", 8, "bold"), bd=0, padx=10).pack()
+        
+        # Main Section
+        main_card = tk.Frame(self.page_container, bg="white", padx=60, pady=50, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        main_card.pack(fill="x", padx=50, pady=30)
+        
+        tk.Label(main_card, text="TRUST PROFILE", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w")
+        tk.Label(main_card, text=info['profile'], font=("Segoe UI", 11), bg="white", fg=TEXT_COLOR, wraplength=850, justify="left").pack(anchor="w", pady=20)
+        
+        # Footer Section
+        footer_card = tk.Frame(self.page_container, bg="#f8fafc", padx=60, pady=50, highlightthickness=1, highlightbackground=BORDER_COLOR)
+        footer_card.pack(fill="x", padx=50, pady=(0, 50))
+        
+        grid = tk.Frame(footer_card, bg="#f8fafc")
+        grid.pack(fill="x")
+        
+        # Left Column
+        left = tk.Frame(grid, bg="#f8fafc")
+        left.pack(side="left", fill="both", expand=True)
+        tk.Label(left, text="BOARD OF TRUSTEES", font=("Segoe UI", 10, "bold"), bg="#f8fafc", fg=PRIMARY_COLOR).pack(anchor="w")
+        
+        trustees_frame = tk.Frame(left, bg="#f8fafc")
+        trustees_frame.pack(fill="x", pady=10)
+        
+        current_trustees = info.get('trustees', [])
+        if isinstance(current_trustees, str):
+            for name in current_trustees.split(","):
+                t_row = tk.Frame(trustees_frame, bg="#f8fafc")
+                t_row.pack(fill="x", pady=2)
+                tk.Label(t_row, text=name.strip(), font=("Segoe UI", 9, "bold"), bg="#f8fafc").pack(side="left")
+                tk.Label(t_row, text=" - Trustee", font=("Segoe UI", 9), bg="#f8fafc", fg=MUTED_TEXT).pack(side="left")
+        else:
+            for trustee in current_trustees:
+                t_row = tk.Frame(trustees_frame, bg="#f8fafc")
+                t_row.pack(fill="x", pady=2)
+                tk.Label(t_row, text=trustee['name'], font=("Segoe UI", 9, "bold"), bg="#f8fafc").pack(side="left")
+                tk.Label(t_row, text=f" - {trustee['role']}", font=("Segoe UI", 9), bg="#f8fafc", fg=MUTED_TEXT).pack(side="left")
+        
+        # Right Column
+        right = tk.Frame(grid, bg="#f8fafc")
+        right.pack(side="right", fill="both", expand=True)
+        
+        tk.Label(right, text="BANK DETAILS", font=("Segoe UI", 10, "bold"), bg="#f8fafc", fg=PRIMARY_COLOR).pack(anchor="w")
+        bank = info.get('bank_details', {})
+        tk.Label(right, text=f"Bank: {bank.get('bank_name', 'N/A')}", font=("Segoe UI", 9, "bold"), bg="#f8fafc").pack(anchor="w", pady=(10, 0))
+        tk.Label(right, text=f"A/C: {bank.get('account_no', 'N/A')}\nIFSC: {bank.get('ifsc_code', 'N/A')}\nBranch: {bank.get('branch', 'N/A')}", 
+                 font=("Segoe UI", 9), bg="#f8fafc", fg=TEXT_COLOR, justify="left").pack(anchor="w")
+
+        tk.Label(right, text="ADMINISTRATION", font=("Segoe UI", 10, "bold"), bg="#f8fafc", fg=PRIMARY_COLOR).pack(anchor="w", pady=(20, 0))
+        tk.Label(right, text=f"Administrator: {info['administrator']}", font=("Segoe UI", 9, "bold"), bg="#f8fafc").pack(anchor="w", pady=(10, 0))
+        tk.Label(right, text=f"Contact: {info['contact']}\nEmail: {info['email']}", font=("Segoe UI", 9), bg="#f8fafc", fg=TEXT_COLOR, justify="left").pack(anchor="w")
+        
+        tk.Label(footer_card, text=f"\"{info['tagline']}\"", font=("Segoe UI", 14, "italic"), bg="#f8fafc", fg=SECONDARY_COLOR).pack(pady=30)
+
+    def render_gallery(self):
+        header_frame = tk.Frame(self.page_container, bg=BG_COLOR)
+        header_frame.pack(fill="x", padx=50, pady=(0, 20))
+        tk.Label(header_frame, text="Past Work & Gallery", font=("Segoe UI", 22, "bold"), bg=BG_COLOR, fg=PRIMARY_COLOR).pack(side="left")
+        
+        tk.Button(header_frame, text="✎ MANAGE GALLERY", command=self.manage_gallery, 
+                  bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=0, padx=15).pack(side="right")
+
+        gallery_container = tk.Frame(self.page_container, bg=BG_COLOR, padx=50)
+        gallery_container.pack(fill="both", expand=True)
+
+        past_works = self.data.get('past_work', [])
+        
+        if not past_works:
+            tk.Label(gallery_container, text="No past work entries found. Click 'Manage Gallery' to add some.", font=("Segoe UI", 12), bg=BG_COLOR, fg=MUTED_TEXT).pack(pady=50)
+            return
+
+        # Grid layout for cards
+        for i, work in enumerate(past_works):
+            row, col = divmod(i, 2)
+            card = tk.Frame(gallery_container, bg="white", padx=20, pady=20, highlightthickness=1, highlightbackground=BORDER_COLOR)
+            card.grid(row=row, column=col, padx=10, pady=10, sticky="nsew")
+            gallery_container.grid_columnconfigure(col, weight=1)
+
+            # Title and Date
+            tk.Label(card, text=work.get('title', 'Project Title'), font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w")
+            tk.Label(card, text=work.get('date', ''), font=("Segoe UI", 9, "italic"), bg="white", fg=SECONDARY_COLOR).pack(anchor="w", pady=(0, 10))
+            
+            # Description
+            tk.Label(card, text=work.get('description', ''), font=("Segoe UI", 10), bg="white", fg=TEXT_COLOR, wraplength=400, justify="left").pack(anchor="w", pady=(0, 10))
+            
+            # Image Placeholder
+            photo_placeholder = tk.Frame(card, bg="#f1f5f9", height=200)
+            photo_placeholder.pack(fill="x", pady=10)
+            photo_placeholder.pack_propagate(False)
+            tk.Label(photo_placeholder, text="[ PHOTO ]", bg="#f1f5f9", fg=MUTED_TEXT, font=("Segoe UI", 10, "bold")).place(relx=0.5, rely=0.5, anchor="center")
+
+    def manage_gallery(self):
+        win = tk.Toplevel(self.root)
+        win.title("Manage Past Work & Photos")
+        win.geometry("600x700")
+        win.configure(bg="white")
+        
+        tk.Label(win, text="Manage Gallery Entries", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR, pady=20).pack()
+        
+        list_frame = tk.Frame(win, bg="white")
+        list_frame.pack(fill="both", expand=True, padx=30)
+        
+        lb = tk.Listbox(list_frame, font=("Segoe UI", 11), bd=1, relief="solid")
+        lb.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(list_frame, orient="vertical", command=lb.yview)
+        sb.pack(side="right", fill="y")
+        lb.config(yscrollcommand=sb.set)
+        
+        def refresh():
+            lb.delete(0, tk.END)
+            for work in self.data.get('past_work', []):
+                lb.insert(tk.END, work.get('title', 'Untitled'))
+        
+        refresh()
+        
+        form_frame = tk.Frame(win, bg="white", pady=20)
+        form_frame.pack(fill="x", padx=30)
+        
+        tk.Label(form_frame, text="Title:", bg="white", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        title_ent = tk.Entry(form_frame, font=("Segoe UI", 11), bd=1, relief="solid")
+        title_ent.pack(fill="x", pady=5)
+        
+        tk.Label(form_frame, text="Date:", bg="white", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        date_ent = tk.Entry(form_frame, font=("Segoe UI", 11), bd=1, relief="solid")
+        date_ent.pack(fill="x", pady=5)
+        
+        tk.Label(form_frame, text="Description:", bg="white", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        desc_ent = tk.Text(form_frame, font=("Segoe UI", 10), height=4, bd=1, relief="solid")
+        desc_ent.pack(fill="x", pady=5)
+        
+        def add():
+            title = title_ent.get().strip()
+            date = date_ent.get().strip()
+            desc = desc_ent.get("1.0", "end-1c").strip()
+            
+            if title:
+                if 'past_work' not in self.data: self.data['past_work'] = []
+                self.data['past_work'].append({
+                    "title": title,
+                    "date": date,
+                    "description": desc
+                })
+                self.save_data()
+                refresh()
+                title_ent.delete(0, tk.END)
+                date_ent.delete(0, tk.END)
+                desc_ent.delete("1.0", tk.END)
+        
+        def delete():
+            sel = lb.curselection()
+            if sel:
+                idx = sel[0]
+                if messagebox.askyesno("Confirm", "Delete this entry?"):
+                    self.data['past_work'].pop(idx)
+                    self.save_data()
+                    refresh()
+
+        btn_frame = tk.Frame(win, bg="white")
+        btn_frame.pack(fill="x", padx=30, pady=10)
+        
+        tk.Button(btn_frame, text="ADD ENTRY", command=add, bg="#10b981", fg="white", font=("Segoe UI", 9, "bold"), width=15).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="DELETE SELECTED", command=delete, bg="#ef4444", fg="white", font=("Segoe UI", 9, "bold"), width=15).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="CLOSE", command=win.destroy, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 9, "bold"), width=15).pack(side="right", padx=5)
+
+    def edit_trust_info(self):
+        edit_win = tk.Toplevel(self.root)
+        edit_win.title("Customize Trust Information")
+        edit_win.geometry("700x900")
+        edit_win.configure(bg=BG_COLOR)
+        
+        canvas = tk.Canvas(edit_win, bg=BG_COLOR)
+        sb = ttk.Scrollbar(edit_win, orient="vertical", command=canvas.yview)
+        container = tk.Frame(canvas, bg="white", padx=40, pady=40)
+        
+        container.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=container, anchor="nw", width=650)
+        canvas.configure(yscrollcommand=sb.set)
+        
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        
+        tk.Label(container, text="System Customization", font=("Segoe UI", 18, "bold"), bg="white", fg=PRIMARY_COLOR).pack(pady=(0, 30))
+        
+        entries = {}
+        # Software Title
+        tk.Label(container, text="SOFTWARE TITLE", bg="white", font=("Segoe UI", 9, "bold"), fg=SECONDARY_COLOR).pack(anchor="w", pady=(15, 0))
+        title_ent = tk.Entry(container, font=("Segoe UI", 11), bd=1, relief="solid")
+        title_ent.pack(fill="x", pady=5)
+        title_ent.insert(0, self.data['settings'].get('software_title', 'HUTFT Accounting Software'))
+        title_ent.bind("<FocusIn>", lambda e: self.scroll_to_widget(canvas, title_ent))
+        
+        # Basic Info
+        for key in ["name", "tagline", "address", "profile", "administrator", "contact", "email"]:
+            val = self.data['trust_info'].get(key, "")
+            tk.Label(container, text=key.replace("_", " ").upper(), bg="white", font=("Segoe UI", 9, "bold"), fg=SECONDARY_COLOR).pack(anchor="w", pady=(15, 0))
+            if key in ["profile", "address"]:
+                txt = tk.Text(container, font=("Segoe UI", 10), height=4, bd=1, relief="solid")
+                txt.pack(fill="x", pady=5)
+                txt.insert("1.0", val)
+                txt.bind("<FocusIn>", lambda e, t=txt: self.scroll_to_widget(canvas, t))
+                entries[key] = txt
+            else:
+                ent = tk.Entry(container, font=("Segoe UI", 11), bd=1, relief="solid")
+                ent.pack(fill="x", pady=5)
+                ent.insert(0, val)
+                ent.bind("<FocusIn>", lambda e, t=ent: self.scroll_to_widget(canvas, t))
+                entries[key] = ent
+
+        # Bank Details
+        tk.Label(container, text="BANK DETAILS", bg="white", font=("Segoe UI", 12, "bold"), fg=PRIMARY_COLOR).pack(anchor="w", pady=(30, 10))
+        bank_entries = {}
+        bank_data = self.data['trust_info'].get('bank_details', {})
+        for key in ["bank_name", "account_no", "ifsc_code", "branch"]:
+            tk.Label(container, text=key.replace("_", " ").upper(), bg="white", font=("Segoe UI", 9, "bold"), fg=SECONDARY_COLOR).pack(anchor="w", pady=(10, 0))
+            ent = tk.Entry(container, font=("Segoe UI", 11), bd=1, relief="solid")
+            ent.pack(fill="x", pady=5)
+            ent.insert(0, bank_data.get(key, ""))
+            ent.bind("<FocusIn>", lambda e, t=ent: self.scroll_to_widget(canvas, t))
+            bank_entries[key] = ent
+
+        # Trustee Management
+        tk.Label(container, text="TRUSTEE MANAGEMENT", bg="white", font=("Segoe UI", 12, "bold"), fg=PRIMARY_COLOR).pack(anchor="w", pady=(30, 10))
+        trustee_list_frame = tk.Frame(container, bg="white")
+        trustee_list_frame.pack(fill="x")
+        
+        trustee_rows = []
+        def add_trustee_row(name="", role=""):
+            row = tk.Frame(trustee_list_frame, bg="white", pady=5)
+            row.pack(fill="x")
+            
+            n_ent = tk.Entry(row, font=("Segoe UI", 10), width=30, bd=1, relief="solid")
+            n_ent.pack(side="left", padx=5)
+            n_ent.insert(0, name)
+            n_ent.bind("<FocusIn>", lambda e: self.scroll_to_widget(canvas, n_ent))
+            
+            r_ent = tk.Entry(row, font=("Segoe UI", 10), width=20, bd=1, relief="solid")
+            r_ent.pack(side="left", padx=5)
+            r_ent.insert(0, role)
+            r_ent.bind("<FocusIn>", lambda e: self.scroll_to_widget(canvas, r_ent))
+            
+            del_btn = tk.Button(row, text="✕", command=lambda r=row: remove_trustee_row(r), bg="#fee2e2", fg="#ef4444", bd=0, padx=10)
+            del_btn.pack(side="left", padx=5)
+            
+            trustee_rows.append({"frame": row, "name": n_ent, "role": r_ent})
+
+        def remove_trustee_row(row):
+            for i, r in enumerate(trustee_rows):
+                if r["frame"] == row:
+                    trustee_rows.pop(i)
+                    break
+            row.destroy()
+
+        current_trustees = self.data['trust_info'].get('trustees', [])
+        if isinstance(current_trustees, str):
+            # Fallback for old data
+            for name in current_trustees.split(","):
+                add_trustee_row(name.strip(), "Trustee")
+        else:
+            for t in current_trustees:
+                add_trustee_row(t['name'], t['role'])
+            
+        tk.Button(container, text="+ ADD TRUSTEE", command=add_trustee_row, bg=BG_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=0, pady=5).pack(anchor="w", pady=10)
+
+        # Master Customization (Transaction Types, Banks, Beneficiaries)
+        tk.Label(container, text="MASTER DATA CUSTOMIZATION", bg="white", font=("Segoe UI", 12, "bold"), fg=PRIMARY_COLOR).pack(anchor="w", pady=(40, 10))
+        
+        master_frame = tk.Frame(container, bg="white")
+        master_frame.pack(fill="x")
+        
+        tk.Button(master_frame, text="✎ MANAGE TRANSACTION TYPES", 
+                  command=lambda: self.manage_list_master("Transaction Types", "transaction_types", is_settings=True),
+                  bg=BG_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=1, relief="solid", pady=10).pack(fill="x", pady=5)
+        
+        tk.Button(master_frame, text="✎ MANAGE BANKS LIST", 
+                  command=lambda: self.manage_list_master("Banks", "banks"),
+                  bg=BG_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=1, relief="solid", pady=10).pack(fill="x", pady=5)
+        
+        tk.Button(master_frame, text="✎ MANAGE BENEFICIARIES", 
+                  command=lambda: self.manage_list_master("Beneficiaries", "beneficiaries"),
+                  bg=BG_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), bd=1, relief="solid", pady=10).pack(fill="x", pady=5)
+
+        def save():
+            self.data['settings']['software_title'] = title_ent.get().strip()
+            # Save basic info
+            for key in entries:
+                if isinstance(entries[key], tk.Text):
+                    self.data['trust_info'][key] = entries[key].get("1.0", "end-1c").strip()
+                else:
+                    self.data['trust_info'][key] = entries[key].get().strip()
+            
+            # Save bank details
+            self.data['trust_info']['bank_details'] = {k: v.get().strip() for k, v in bank_entries.items()}
+            
+            # Save trustees
+            self.data['trust_info']['trustees'] = [{"name": r["name"].get().strip(), "role": r["role"].get().strip()} for r in trustee_rows if r["name"].get().strip()]
+            
+            self.save_data()
+            messagebox.showinfo("Success", "System information updated successfully!")
+            edit_win.destroy()
+            self.navigate_to("ABOUT")
+
+        # Logo Change Button
+        tk.Button(container, text="📁 CHANGE LOGO (logo.png)", command=self.change_logo, 
+                  bg="#3b82f6", fg="white", font=("Segoe UI", 9, "bold"), pady=10).pack(fill="x", pady=10)
+            
+        tk.Button(container, text="SAVE ALL CHANGES", command=save, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 11, "bold"), pady=15).pack(fill="x", pady=20)
+        
+        tk.Frame(container, height=2, bg=BORDER_COLOR).pack(fill="x", pady=20)
+        tk.Label(container, text="Admin Security", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w")
+        
+        tk.Button(container, text="🔐 CHANGE ADMIN PASSWORD", command=self.change_password, bg="#ef4444", fg="white", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", pady=10)
+
+        tk.Frame(container, height=2, bg=BORDER_COLOR).pack(fill="x", pady=20)
+        tk.Label(container, text="Master Data Management", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR).pack(anchor="w")
+        
+        tk.Button(container, text="🏦 MANAGE BANKS", command=lambda: self.manage_list_master("banks", "Bank Details"), bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", pady=10)
+        tk.Button(container, text="👥 MANAGE BENEFICIARIES", command=lambda: self.manage_list_master("beneficiaries", "Beneficiary Details"), bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", pady=10)
+
+    def manage_list_master(self, key, title, is_settings=False):
+        win = tk.Toplevel(self.root)
+        win.title(f"Manage {title}")
+        win.geometry("500x600")
+        win.configure(bg="white")
+        
+        tk.Label(win, text=f"Manage {title}", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR, pady=20).pack()
+        
+        list_frame = tk.Frame(win, bg="white")
+        list_frame.pack(fill="both", expand=True, padx=30)
+        
+        lb = tk.Listbox(list_frame, font=("Segoe UI", 11), bd=1, relief="solid")
+        lb.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(list_frame, orient="vertical", command=lb.yview)
+        sb.pack(side="right", fill="y")
+        lb.config(yscrollcommand=sb.set)
+        
+        def refresh():
+            lb.delete(0, tk.END)
+            data_source = self.data['settings'] if is_settings else self.data
+            for item in data_source.get(key, []):
+                lb.insert(tk.END, item)
+        
+        refresh()
+        
+        btn_frame = tk.Frame(win, bg="white", pady=20)
+        btn_frame.pack(fill="x", padx=30)
+        
+        ent = tk.Entry(btn_frame, font=("Segoe UI", 11), bd=1, relief="solid")
+        ent.pack(fill="x", pady=10)
+        
+        def add():
+            val = ent.get().strip()
+            if val:
+                data_source = self.data['settings'] if is_settings else self.data
+                if key not in data_source: data_source[key] = []
+                data_source[key].append(val)
+                self.save_data()
+                refresh()
+                ent.delete(0, tk.END)
+        
+        def delete():
+            sel = lb.curselection()
+            if sel:
+                idx = sel[0]
+                item = lb.get(idx)
+                if messagebox.askyesno("Confirm", f"Delete '{item}'?"):
+                    data_source = self.data['settings'] if is_settings else self.data
+                    data_source[key].pop(idx)
+                    self.save_data()
+                    refresh()
+
+        def edit():
+            sel = lb.curselection()
+            if sel:
+                idx = sel[0]
+                item = lb.get(idx)
+                new_val = simpledialog.askstring("Edit", f"Edit '{item}':", initialvalue=item)
+                if new_val:
+                    data_source = self.data['settings'] if is_settings else self.data
+                    data_source[key][idx] = new_val.strip()
+                    self.save_data()
+                    refresh()
+
+        tk.Button(btn_frame, text="ADD NEW", command=add, bg="#10b981", fg="white", font=("Segoe UI", 9, "bold"), width=15).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="EDIT", command=edit, bg=ACCENT_COLOR, fg=PRIMARY_COLOR, font=("Segoe UI", 9, "bold"), width=15).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="DELETE", command=delete, bg="#ef4444", fg="white", font=("Segoe UI", 9, "bold"), width=15).pack(side="left", padx=5)
+
+    def change_password(self):
+        pwd_win = tk.Toplevel(self.root)
+        pwd_win.title("Change Admin Password")
+        pwd_win.geometry("400x350")
+        pwd_win.configure(bg="white")
+        
+        tk.Label(pwd_win, text="Update Admin Credentials", font=("Segoe UI", 14, "bold"), bg="white", fg=PRIMARY_COLOR, pady=20).pack()
+        
+        tk.Label(pwd_win, text="New Admin ID:", bg="white", font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=40)
+        new_id = tk.Entry(pwd_win, font=("Segoe UI", 11), width=30, bd=1, relief="solid")
+        new_id.insert(0, self.data['settings']['admin_id'])
+        new_id.pack(pady=5, padx=40)
+        
+        tk.Label(pwd_win, text="New Password:", bg="white", font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=40)
+        new_pwd = tk.Entry(pwd_win, font=("Segoe UI", 11), width=30, show="*", bd=1, relief="solid")
+        new_pwd.insert(0, self.data['settings']['admin_pass'])
+        new_pwd.pack(pady=5, padx=40)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+        def update():
+            self.data['settings']['admin_id'] = new_id.get().strip()
+            self.data['settings']['admin_pass'] = new_pwd.get().strip()
+            if not self.data['settings']['admin_id'] or not self.data['settings']['admin_pass']:
+                messagebox.showerror("Error", "ID and Password cannot be empty!")
+                return
+            self.save_data()
+            messagebox.showinfo("Success", "Admin credentials updated successfully!")
+            pwd_win.destroy()
+            
+        tk.Button(pwd_win, text="UPDATE CREDENTIALS", command=update, bg=PRIMARY_COLOR, fg="white", font=("Segoe UI", 10, "bold"), padx=20, pady=10).pack(pady=30)
+
+    def change_logo(self):
+        file_path = filedialog.askopenfilename(filetypes=[("Image Files", "*.png *.jpg *.jpeg")])
+        if file_path:
+            try:
+                # Copy the file to logo.png in the current directory
+                import shutil
+                shutil.copy(file_path, "logo.png")
+                self.load_logo()
+                messagebox.showinfo("Logo Updated", "Trust logo has been updated successfully. Please restart the app or navigate to see changes.")
+                self.render_dashboard()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to update logo: {e}")
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    # Set app icon if logo.png exists
+    try:
+        # This is a placeholder for the actual logo loading
+        pass
+    except:
+        pass
+        
+    app = HUTFTApp(root)
+    root.mainloop()
+</script></body></html>
